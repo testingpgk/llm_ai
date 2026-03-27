@@ -1,0 +1,90 @@
+{
+    "name": "ai-platform-mirror",
+    "displayName": "AI Platform Mirror",
+    "description": "Antigravity-style AI coding assistant powered by local Ollama models",
+    "version": "1.0.0",
+    "publisher": "ai-platform",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "categories": [
+        "Programming Languages",
+        "Machine Learning"
+    ],
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "main": "./extension.js",
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "ai-mirror-sidebar",
+                    "title": "AI Mirror",
+                    "icon": "$(hubot)"
+                }
+            ]
+        },
+        "views": {
+            "ai-mirror-sidebar": [
+                {
+                    "type": "webview",
+                    "id": "ai-mirror.chatView",
+                    "name": "AI Chat"
+                }
+            ]
+        },
+        "commands": [
+            {
+                "command": "ai-mirror.ask",
+                "title": "AI Mirror: Ask Question"
+            },
+            {
+                "command": "ai-mirror.agent",
+                "title": "AI Mirror: Agent Mode (Code Changes)"
+            },
+            {
+                "command": "ai-mirror.setServerUrl",
+                "title": "AI Mirror: Set Server URL"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "ai-mirror.ask",
+                "key": "ctrl+l",
+                "mac": "cmd+l"
+            },
+            {
+                "command": "ai-mirror.agent",
+                "key": "ctrl+shift+l",
+                "mac": "cmd+shift+l"
+            }
+        ],
+        "configuration": {
+            "title": "AI Mirror",
+            "properties": {
+                "aiMirror.serverUrl": {
+                    "type": "string",
+                    "default": "http://localhost:4000",
+                    "description": "URL of the AI Platform server"
+                },
+                "aiMirror.defaultModel": {
+                    "type": "string",
+                    "default": "llama3:8b",
+                    "description": "Default Ollama model to use"
+                },
+                "aiMirror.autoApply": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Automatically apply AI changes without confirmation (Agent Mode only)"
+                }
+            }
+        }
+    },
+    "dependencies": {
+        "axios": "^1.13.6"
+    },
+    "devDependencies": {
+        "@types/vscode": "^1.80.0"
+    }
+}

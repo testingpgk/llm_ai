@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Platform IDE - Cursor Mirror</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Top Navigation Bar -->
+        <header class="top-bar">
+            <div class="project-info">
+                <button id="change-dir-btn" title="Change Project Folder"><i class="fas fa-folder-plus"></i></button>
+                <span id="current-dir-path">Loading project...</span>
+            </div>
+            <div class="app-controls">
+                <select id="model-selector">
+                    <option value="">Loading models...</option>
+                </select>
+                <div class="mode-toggle">
+                    <span id="mode-label">ASK</span>
+                    <label class="switch">
+                        <input type="checkbox" id="agent-mode-switch">
+                        <span class="slider round"></span>
+                    </label>
+                    <span>AGENT</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- Sidebar: File Explorer -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-folder-open"></i> Explorer</h3>
+                    <div class="search-container">
+                        <input type="text" id="file-search" placeholder="Search files...">
+                    </div>
+                </div>
+                <div id="file-tree" class="file-tree">
+                    <!-- Files will be loaded here -->
+                    <div class="loader">Loading files...</div>
+                </div>
+            </aside>
+
+            <!-- Main Content: Editor -->
+            <main class="editor-container">
+                <div class="editor-header">
+                    <div id="active-filename" class="active-filename">Select a file to edit</div>
+                    <div class="editor-actions">
+                        <button id="save-btn" class="btn btn-primary" disabled><i class="fas fa-save"></i> Save</button>
+                    </div>
+                </div>
+                <div class="editor-wrapper">
+                    <div id="monaco-editor"></div>
+                </div>
+            </main>
+
+            <!-- Right Pane: AI Chat -->
+            <aside class="chat-sidebar">
+                <div class="chat-header">
+                    <h3><i class="fas fa-robot"></i> AI Assistant</h3>
+                </div>
+                <div id="chat-messages" class="chat-messages">
+                    <div class="message system">
+                        Hello! I can help you with your code, analyze URLs, or convert scripts. How can I assist you today?
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <div class="input-actions">
+                        <button id="analyze-url-btn" title="Analyze URL"><i class="fas fa-link"></i></button>
+                        <button id="auto-edit-btn" title="Auto-Edit current file"><i class="fas fa-magic"></i></button>
+                    </div>
+                    <textarea id="chat-input" placeholder="Type a message or instruction..."></textarea>
+                    <button id="send-chat-btn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="url-modal" class="modal">
+        <div class="modal-content">
+            <h3>Analyze Website</h3>
+            <input type="text" id="analyze-url-input" placeholder="https://example.com">
+            <textarea id="analyze-instruction-input" placeholder="Instruction (e.g. Summarize this)"></textarea>
+            <div class="modal-actions">
+                <button id="cancel-modal" class="btn">Cancel</button>
+                <button id="confirm-analyze" class="btn btn-primary">Analyze</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diff Modal -->
+    <div id="diff-modal" class="modal">
+        <div class="modal-content diff-modal-content">
+            <div class="modal-header">
+                <h3>Review Changes</h3>
+                <span id="diff-file-path" class="path-badge">filename.js</span>
+            </div>
+            <div class="diff-container">
+                <div class="diff-pane">
+                    <h4>Original</h4>
+                    <pre id="diff-original"></pre>
+                </div>
+                <div class="diff-pane">
+                    <h4>Proposed</h4>
+                    <pre id="diff-modified"></pre>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="reject-diff" class="btn btn-danger">Reject</button>
+                <button id="accept-diff" class="btn btn-success">Accept All Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
