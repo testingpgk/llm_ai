@@ -1,3 +1,11 @@
 node_modules
-*.vscode
 *node_modules
+.vscode/
+
+# Local RAG / vector store artifacts
+**/.rag_cache.json
+**/vector_store_local/
+**/chroma/
+
+# Logs
+**/*.log

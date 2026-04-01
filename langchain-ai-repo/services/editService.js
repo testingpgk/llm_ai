@@ -3,48 +3,48 @@ const langchainService = require('./langchainService');
 
 class EditService {
     /**
-     * Executes the Code Modification pipeline utilizing cross-file semantic context tracking
+     * Executes the Code Modification pipeline utilizing SEARCH/REPLACE blocks.
+     * This mirrors Cursor's precision editing for high-reliability surgical updates.
      * @param {string} instruction 
-     * @param {string} filePath Absolute path to the strictly targeted file
-     * @param {string} fileContent Raw payload of the file currently being edited
+     * @param {string} filePath 
+     * @param {string} fileContent 
      */
     async generateEdit(instruction, filePath, fileContent) {
-        // 1. Retrieve broad structural RAG context chunks associated with the editing syntax/instruction
         const relevantDocs = await retrievalService.retrieveContext(instruction, 5);
-        
-        // Exclude chunks mapped natively to the Target File to prevent context pollution/redundancy
-        const contextDocs = relevantDocs.filter(d => !d.metadata.filePath.includes(filePath) || !filePath.includes(d.metadata.filePath));
+        const contextDocs = relevantDocs.filter(d => !d.metadata.filePath.includes(filePath));
         const contextBlock = contextDocs.map(doc => `--- [FILE: ${doc.metadata.filePath}] ---\n${doc.content}`).join("\n\n");
 
-        // 2. Strict Prompt Instruction Payload mapping to exact prompt specifications
-        const promptText = `Modify the code while keeping consistency with existing project structure.
-Return updated code only.
-
-Context:
+        const promptText = `Your task is to surgically modify the code.
+        
+REPOSITORY CONTEXT:
 ${contextBlock}
 
-Target File Code To Modify:
---- [FILE: ${filePath}] ---
+TARGET FILE:
+${filePath}
+
+ORIGNAL CODE:
 ${fileContent}
 
-Instruction:
-${instruction}`;
+INSTRUCTION:
+${instruction}
 
-        console.log(`Instructing LLM to modify block from: ${filePath} while analyzing ${contextDocs.length} external structural RAG chunks.`);
-        
-        // 3. Send Instruction to LLM
-        const rawLLMResponse = await langchainService.askLLM(promptText);
+OUTPUT RULES:
+- Use SEARCH/REPLACE blocks.
+- Exactly match the indentation and whitespace of the original code.
+- Format:
+<<<<<<< SEARCH
+[code to find]
+=======
+[code to replace with]
+>>>>>>> REPLACE`;
 
-        // Strip any markdown codeblock backticks if the model ignores the "Return code only" rule
-        const sanitizedCode = rawLLMResponse
-            .replace(/^```[a-z]*\n/gi, '')
-            .replace(/```$/g, '')
-            .trim();
+        console.log(`[EDIT] Requesting surgical patch for: ${filePath}`);
+        const response = await langchainService.askLLM(promptText);
 
-        // 4. Return formatted response mapping to schema
         return {
-            updatedCode: sanitizedCode,
-            path: filePath
+            patch: response,
+            path: filePath,
+            strategy: 'search-replace'
         };
     }
 }

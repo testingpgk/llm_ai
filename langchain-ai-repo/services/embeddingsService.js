@@ -4,7 +4,7 @@ class EmbeddingsService {
     constructor() {
         this.embeddings = new OllamaEmbeddings({
             model: "nomic-embed-text", 
-            baseUrl: "http://localhost:11434", 
+            baseUrl: "http://127.0.0.1:11434", 
             maxConcurrency: 10,
             requestOptions: { timeout: 30000 }, // 30s safety timeout
         });

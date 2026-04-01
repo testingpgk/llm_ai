@@ -12,7 +12,8 @@
         "Machine Learning"
     ],
     "activationEvents": [
-        "onStartupFinished"
+        "onStartupFinished",
+        "onView:ai-mirror.chatView"
     ],
     "main": "./extension.js",
     "contributes": {
@@ -46,6 +47,10 @@
             {
                 "command": "ai-mirror.setServerUrl",
                 "title": "AI Mirror: Set Server URL"
+            },
+            {
+                "command": "ai-mirror.deepScan",
+                "title": "AI Mirror: Deep Scan Repository"
             }
         ],
         "keybindings": [
@@ -65,7 +70,7 @@
             "properties": {
                 "aiMirror.serverUrl": {
                     "type": "string",
-                    "default": "http://localhost:4000",
+                    "default": "http://127.0.0.1:4000",
                     "description": "URL of the AI Platform server"
                 },
                 "aiMirror.defaultModel": {

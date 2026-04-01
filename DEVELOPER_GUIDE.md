@@ -76,6 +76,21 @@ When a user mentions a file using `@`, the extension:
 
 ---
 
+## 🚀 The Unified Migration Pipeline (6 Steps)
+
+For complex cross-project feature porting (e.g., .NET to Node.js), Neural Studio implements a specialized pipeline:
+
+1.  **Understand**: Analyzes the source project hierarchy to identify related files.
+2.  **Retrieve**: Fetches the targeted code content using semantic RAG.
+3.  **Extract**: Isolates the core logic from boilerplate and framework code.
+4.  **Transform**: Maps patterns from the source language (e.g., C#) to target language (e.g., Node.js).
+5.  **Generate**: Creates the new source files for the target project.
+6.  **Apply**: Automatically creates directories and writes the batch of files to the workspace.
+
+**Trigger**: Use the `/ai/migrate` endpoint or ask the Agent: *"Migrate the Auth system from Project A to Project C."*
+
+---
+
 ## 📈 Future Roadmap
 1. **Sequential Mapper**: For massive repos, implement a file-by-file architecture analyzer.
 2. **Diff View**: Replace full-file replacement with a proper side-by-side diff review.

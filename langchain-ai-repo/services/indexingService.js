@@ -44,6 +44,7 @@ class IndexingService {
         console.log(`[Indexer] Sliced cleanly into ${chunks.length} dense mathematical overlapping chunks.`);
         
         // 4. Matrix Generation natively into Chroma local DB via LangChain integrations
+        console.log(`[Indexer] Matrix Generation: Submitting ${chunks.length} chunks to Vector Store...`);
         await vectorStoreService.addDocuments(chunks);
         
         // 5. Hard Synchronize MD5 tracking state successfully ensuring caching matches the Chroma instance
@@ -53,6 +54,29 @@ class IndexingService {
         await fs.writeFile(cacheMapPath, JSON.stringify(cacheDB, null, 2));
 
         console.log(`[Indexer] Architecture specifically updated against modified files! Hash sequence saved persistently.`);
+        return chunks.length;
+    }
+    /**
+     * Indexes a specific directory with a target project name (Used for Remote Repos)
+     */
+    async indexDirectory(folderPath, projectName) {
+        console.log(`[Indexer] Indexing directory: ${folderPath} as project: ${projectName}`);
+        
+        // 1. Load files (Recursive)
+        const loadedFiles = await loadDocuments(folderPath);
+        
+        // Force override the project metadata for these files
+        loadedFiles.forEach(f => f.project = projectName);
+
+        if (loadedFiles.length === 0) return 0;
+
+        // 2. Chunk (No cache check for remote/temp indexing)
+        const chunks = chunkFiles(loadedFiles);
+        
+        // 3. Add to Vector Store
+        await vectorStoreService.addDocuments(chunks);
+        
+        console.log(`[Indexer] Successfully indexed ${chunks.length} chunks for remote project: ${projectName}`);
         return chunks.length;
     }
 }

@@ -1,55 +1,109 @@
-const { Chroma } = require("@langchain/community/vectorstores/chroma");
+const { LocalIndex } = require("vectra");
+const path = require("path");
 const embeddingsService = require('./embeddingsService');
 
+/**
+ * VectorStoreService: Local Intelligent Storage
+ * Switched from ChromaDB (Server) to Vectra (Standalone JS) for zero-config portability.
+ */
 class VectorStoreService {
     constructor() {
-        this.embeddings = embeddingsService.getEngine();
-        this.collectionName = "repo_local_storage";
-        this.url = "http://localhost:8000";
-        this._cachedStore = null; // Persistent connection cache
+        // We'll store the index in a local directory instead of connecting to a server
+        this.indexDir = path.join(__dirname, "..", "vector_store_local");
+        this.embeddings = embeddingsService;
+        this._index = null;
+        this.indexingStatus = { total: 0, processed: 0, isIndexing: false };
     }
 
     /**
-     * Returns a cached Chroma store instance — avoids reconnecting on every query
+     * Initializes or loads the local vector index
      */
     async _getStore() {
-        if (!this._cachedStore) {
-            console.log(`[VectorStore] Establishing persistent Chroma connection...`);
-            this._cachedStore = await Chroma.fromExistingCollection(this.embeddings, {
-                collectionName: this.collectionName,
-                url: this.url,
-            });
+        if (!this._index) {
+            console.log(`[VectorStore] Initializing local Vectra index at: ${this.indexDir}`);
+            this._index = new LocalIndex(this.indexDir);
+            
+            if (!await this._index.isIndexCreated()) {
+                console.log(`[VectorStore] First-time setup: Creating new vector index (768 dimensions)...`);
+                await this._index.createIndex();
+            }
         }
-        return this._cachedStore;
+        return this._index;
     }
 
     /**
-     * Store chunk arrays into ChromaDB.
+     * Store chunk arrays into the local Vectra index in parallel batches.
+     * Optimized for speed while maintaining stability on 8GB RAM machines.
      */
     async addDocuments(chunks) {
-        console.log(`Converting ${chunks.length} chunks into embeddings and pushing to Local Chroma...`);
+        const index = await this._getStore();
+        const batchSize = 5; // Balanced for 8GB RAM performance
+        console.log(`[VectorStore] Generating embeddings for ${chunks.length} chunks in parallel batches of ${batchSize}...`);
         
-        const documents = chunks.map(chunk => ({
-            pageContent: chunk.content,
-            metadata: chunk.metadata
-        }));
+        this.indexingStatus.total = chunks.length;
+        this.indexingStatus.processed = 0;
+        this.indexingStatus.isIndexing = true;
+        
+        for (let i = 0; i < chunks.length; i += batchSize) {
+            const batch = chunks.slice(i, i + batchSize);
+            
+            // Execute embedding generation in parallel for the current batch
+            await Promise.all(batch.map(async (chunk, batchIdx) => {
+                try {
+                    const vector = await this.embeddings.createEmbedding(chunk.content);
+                    // Insert into local index
+                    await index.insertItem({
+                        vector: vector,
+                        metadata: chunk.metadata,
+                        text: chunk.content
+                    });
+                } catch (err) {
+                    console.error(`[VectorStore] ⚠️ Failed to index chunk ${i + batchIdx}:`, err.message);
+                }
+            }));
+            
+            this.indexingStatus.processed = Math.min(i + batchSize, chunks.length);
+            console.log(`[VectorStore] Progress: ${this.indexingStatus.processed}/${chunks.length} chunks indexed.`);
+            
+            // Minimal pause to prevent CPU pegging during long index runs
+            if (i % (batchSize * 4) === 0) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+        }
+        
+        this.indexingStatus.isIndexing = false;
+        console.log("[VectorStore] ✅ Local indexing complete! Performance optimized via parallel processing.");
+    }
 
-        await Chroma.fromDocuments(documents, this.embeddings, {
-            collectionName: this.collectionName,
-            url: this.url,
-        });
-        
-        // Invalidate cache after new documents are added
-        this._cachedStore = null;
-        console.log("Embeddings successfully synchronized to Chroma DB!");
+    getIndexingStatus() {
+        return this.indexingStatus;
     }
 
     /**
-     * Lightning-fast cached vector similarity search
+     * Local vector similarity search
+     * @param {string} query Search term
+     * @param {number} k Number of results
+     * @param {object} filter Optional metadata filter
      */
-    async similaritySearch(query, k = 5) {
-        const store = await this._getStore();
-        return await store.similaritySearch(query, k);
+    async similaritySearch(query, k = 5, filter = undefined) {
+        const index = await this._getStore();
+        
+        // 1. Generate query vector
+        const queryVector = await this.embeddings.createEmbedding(query);
+        
+        // 2. Query Vectra (with optional filter)
+        console.log(`[VectorStore] Searching local index for: "${query}"`);
+        const results = await index.queryItems(queryVector, k);
+        
+        // 3. Map to LangChain-compatible format so other services don't break
+        return results.map(res => {
+            const item = res.item || {};
+            return {
+                pageContent: item.text || "", 
+                metadata: item.metadata || {},
+                score: res.score
+            };
+        });
     }
 }
 

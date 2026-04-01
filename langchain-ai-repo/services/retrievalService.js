@@ -7,13 +7,15 @@ class RetrievalService {
      * 
      * @param {string} query The user's natural language query or instruction
      * @param {number} topK Amount of chunks to return (Default: 5)
+     * @param {string} project Optional project name to filter by
      */
-    async retrieveContext(query, topK = 5) {
+    async retrieveContext(query, topK = 5, project = null) {
         const msStartTimer = Date.now();
-        console.log(`[RetrievalService] Executing hybrid semantic search for: "${query}"...`);
+        console.log(`[RetrievalService] Executing hybrid semantic search for: "${query}" (Project: ${project || 'All'})...`);
         
-        // 1. Fetch optimized subset (Top 25) for keyword reranking
-        const rawDocs = await vectorStoreService.similaritySearch(query, 25);
+        // 1. Fetch optimized subset (Top 25) for keyword reranking with project filter
+        const filter = project ? { project } : undefined;
+        const rawDocs = await vectorStoreService.similaritySearch(query, 25, filter);
         
         if (!rawDocs || rawDocs.length === 0) {
             console.log(`[RetrievalService] No semantic contextual matches could be located.`);
@@ -34,8 +36,8 @@ class RetrievalService {
             if (uniqueMap.has(content)) continue;
 
             let score = 0;
-            const contentLower = content.toLowerCase();
-            const filePathLower = (doc.metadata.filePath || '').toLowerCase();
+            const contentLower = (content || '').toLowerCase();
+            const filePathLower = (doc.metadata && doc.metadata.filePath ? doc.metadata.filePath : '').toLowerCase();
 
             // Native vector similarity provides a baseline rank (lower index = closer cosine match)
             score += (25 - i); 
