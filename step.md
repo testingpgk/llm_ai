@@ -126,9 +126,3 @@ Before you begin, ensure you have the following installed:
 
 
 
-
-we need the extenssion accept and reject appotion code generste need to work on the mirror like Cursor how it work .
-
-how it read the current work section and directry and need to unders and create the code aand same how cursor if file alred present it update an line of code it's need to show the currect and previce line if acpet need to show reject need to reject stay with oldd chage.
-
-fix it same function as Cursor.
